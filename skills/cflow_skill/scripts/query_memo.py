@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""查询一个memo"""
+"""批量查询笔记"""
 import argparse
 import json
 
@@ -9,13 +9,17 @@ from _auth import auth_headers, base_url, load_token
 
 
 def main():
-    parser = argparse.ArgumentParser(description="查询一个memo")
-    parser.add_argument("--memo_id", required=True, help="memo ID")
+    parser = argparse.ArgumentParser(description="批量查询笔记")
+    parser.add_argument("--memo_ids", required=True, nargs="+", help="笔记 ID，可传多个")
     args = parser.parse_args()
+
+    memo_ids = []
+    for chunk in args.memo_ids:
+        memo_ids.extend(part for part in chunk.split(",") if part)
 
     token = load_token()
     resp = get(f"{base_url()}/query_memo", headers=auth_headers(token),
-        params={"memo_id": args.memo_id})
+        params={"memo_ids": ",".join(memo_ids)})
     print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
 
 

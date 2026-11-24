@@ -1,6 +1,6 @@
 ---
 name: cflow_skill
-description: 当用户在 cflow/笔记系统中执行笔记操作时（创建、修改、查询、上传附件、查标签、搜索、评论、时间胶囊、看板操作），可以使用该技能。
+description: 当用户在 cflow/笔记系统中执行笔记操作时（创建、修改、查询、上传附件、查标签、搜索、评论、时间胶囊、看板操作、拉取用户画像与记忆），可以使用该技能。
 ---
 
 ## 配置 Token（首次使用必读）
@@ -39,7 +39,7 @@ python3 scripts/setup_token.py --clear
 | 知道关键词 / 标签 / 过滤条件 | `search_memos`（语法见 ./references/搜索语法.md） |
 | 只知道大概意思，不确定用词 | `query_topic_memos`（语义匹配） |
 | 按时间顺序浏览某空间笔记 | `list_memos` |
-| 已知笔记 ID，看全文 | `query_memo` |
+| 已知笔记 ID（一个或多个），看全文 | `query_memo` |
 | 写笔记前需要已有标签 | 先 `fetch_tags`，再把合适标签写进 content |
 | 创建笔记 | `post_memo`；需要附件再 `add_attachment` |
 | 更新已有附件 | `update_attachment` |
@@ -50,6 +50,8 @@ python3 scripts/setup_token.py --clear
 | 评论 / 回复评论 | `list_comments` 看已有评论，`create_comment` 发表 |
 | 时间胶囊 | `list_time_capsule` 看列表；已送达的用 `query_time_capsule` 看全文 |
 | 看板相关 | 先 `kanban_list`，再按需 `kanban_detail` / `kanban_schema` 等 |
+| 想了解用户画像（系统根据笔记生成） | `fetch_profile` |
+| 想了解用户的 AI 对话设定/记忆 | `fetch_memory` |
 
 常见流程：
 1. 写笔记：`list_space`（如需）→ `fetch_tags`（如需标签）→ `post_memo` →（可选）`add_attachment`
@@ -208,17 +210,17 @@ python3 scripts/list_comments.py --memo_id 130
 
 返回该笔记全部评论，含 `commentId`、`content`、`parentCommentId`（回复目标）、`createdBy`（`user` 用户 / `ai` 助手）、创建时间。私密笔记无法查看。
 
-### query_memo - 查询单个笔记
+### query_memo - 批量查询笔记
 
 ```bash
-python3 scripts/query_memo.py --memo_id 130
+python3 scripts/query_memo.py --memo_ids 130 131
 ```
 
 | 参数 | 必填 | 说明 |
 |------|------|------|
-| --memo_id | 是 | 笔记 ID |
+| --memo_ids | 是 | 笔记 ID，空格或逗号分隔可传多个，一次最多 50 个 |
 
-返回笔记全文、标题、创建时间等。私密笔记无法查看。
+返回列表与传入顺序一致：成功的项是笔记全文（标题、内容、创建时间、附件列表等），失败的项为 `{"MemoId": ..., "msg": "失败原因"}`（不存在 / 私密 / 无空间权限），单项失败不影响其他项。私密笔记无法查看。
 
 ### list_memos - 列出笔记
 
@@ -382,3 +384,27 @@ python3 scripts/kanban_remove_memo.py --kanban_id 1 --memo_id 10
 |------|------|------|
 | --kanban_id | 是 | 看板 ID |
 | --memo_id | 是 | 笔记 ID |
+
+---
+
+# 三、画像与记忆
+
+### fetch_profile - 拉取用户画像
+
+系统根据用户笔记每月自动生成的用户画像正文，用于了解用户的背景、习惯与偏好。
+
+```bash
+python3 scripts/fetch_profile.py
+```
+
+返回 `profile`（画像正文）、`month`（画像所属月份）、`updatedAt`（更新时间）。用户尚未生成画像时 `profile` 为空字符串。
+
+### fetch_memory - 拉取 AI 对话设定/记忆
+
+用户维护的 AI 对话设定/记忆文本（AI 对话时注入的长期设定与偏好）。
+
+```bash
+python3 scripts/fetch_memory.py
+```
+
+返回 `memory`（记忆正文）。用户未设置时为空字符串。
