@@ -1,6 +1,6 @@
 # cflow_skill
 
-用 Agent 操作 [cflow](https://cflow.cc) 笔记：创建 / 修改 / 查询 / 搜索 / 标签 / 附件 / 评论 / 时间胶囊 / 看板。
+用 Agent 操作 [cflow](https://cflow.cc) 笔记：创建 / 修改 / 查询 / 搜索 / 标签 / 附件 / 评论 / 时间胶囊 / 看板 / EPUB 划线。
 
 ## Install
 
@@ -37,6 +37,7 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 - 时间胶囊：`list_time_capsule`（列表）、`query_time_capsule`（查看已送达的单个胶囊）
 - 看板：列表、创建、详情、分组、加减笔记等
 - 数据库附件：`exec_db`（对 SQLite 数据库附件执行 SQL：查询 / 建表 / 增删改）
+- EPUB：`list_epub_annotations`（读取电子书里自己做的划线与想法）
 
 ## How It Works
 

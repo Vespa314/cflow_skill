@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""客户端滚动窗口频控：通用桶 5 次/s + 30 次/min（与服务端 Go NonFrontendTokenRateLimit 同口径）。
-cflow DB 写入口（/exec_db、/create_cflow_db）服务端另有更严的 cflowDBRateLimit（1/s burst 1，
-按用户按入口分桶），这里叠加一个共享 1/s DB 桶挡在前面，连续 exec/create 不会再吃 429。
+"""客户端滚动窗口频控：通用桶 5 次/s + 30 次/min，与服务端对 Agent 接口的限频同口径。
+cflow DB 写入口（/exec_db、/create_cflow_db）服务端限 1 次/s，这里叠加一个共享 1/s DB 桶挡在前面，
+连续 exec/create 不会再吃 429。
 
 所有工具脚本共用 scripts/.auth/ 下的时间戳日志（每行一个请求时间戳）做跨进程共享：
 POSIX 用 flock，Windows 用 msvcrt.locking，锁覆盖「读 → 算 → 睡 → 记」全程，并发脚本自然串行。
@@ -25,7 +25,7 @@ DB_LOG = RATE_DIR / "rate_log_db"
 
 PER_SEC = 5      # 通用桶：每秒最多 5 次
 PER_MIN = 30     # 通用桶：每分钟最多 30 次
-DB_PER_SEC = 1   # DB 写桶：对齐服务端 cflowDBRateLimit（1/s burst 1）
+DB_PER_SEC = 1   # DB 写桶：与服务端 DB 写入口 1 次/s 的限频一致
 WIN_SEC = 1.0
 WIN_MIN = 60.0
 KEEP_SEC = 120.0  # 日志只保留近 2 分钟，防文件无限增长
@@ -99,7 +99,7 @@ def _wait_and_record(log_path, per_sec, per_min=None):
 
 def request(method, url, **kwargs):
     """统一请求入口：先过频控再发请求。仅用于 /v2/agent/* API 调用；
-    对 COS 等第三方 URL 的直接下载不走本函数（不占服务端限频桶）。
+    附件直链等第三方 URL 的直接下载不走本函数（不占服务端限频额度）。
     DB 写入口自动叠加 1/s 独立桶；429 时尊重 Retry-After 退避重试。"""
     is_db_write = url.rstrip("/").endswith(DB_WRITE_SUFFIXES)
     attempt = 0

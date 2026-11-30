@@ -1,6 +1,6 @@
 ---
 name: cflow_skill
-description: 当用户在 cflow/笔记系统中执行笔记操作时（创建、修改、查询、上传附件、查标签、搜索、评论、时间胶囊、看板操作、拉取用户画像与记忆），可以使用该技能。
+description: 当用户在 cflow/笔记系统中执行笔记操作时（创建、修改、查询、上传附件、查标签、搜索、评论、时间胶囊、看板操作、拉取用户画像与记忆、读取 EPUB 划线与想法），可以使用该技能。
 ---
 
 ## 配置 Token（首次使用必读）
@@ -44,6 +44,7 @@ python3 scripts/setup_token.py --clear
 | 创建笔记 | `post_memo`；需要附件再 `add_attachment` |
 | 更新已有附件 | `update_attachment` |
 | 下载笔记附件到本地 | `download_attachment` |
+| 看 EPUB 电子书里自己做的划线 / 想法 | `list_epub_annotations`（附件 ID 先 `search_memos` 查 `$epub$` 找到笔记，再从 `query_memo` 的 `resourceList` 拿） |
 | 给笔记配 cflow 数据库 | `create_cflow_db`；之后可用 `exec_db` 执行 SQL |
 | 操作 cflow 数据库附件（SQL 查询/建表/增删改） | `exec_db` |
 | 改内容 / 标题 / 置顶 | `update_memo` |
@@ -182,6 +183,20 @@ python3 scripts/exec_db.py --attachment_id 456 --sql "SELECT * FROM bills LIMIT 
 - 成功时 `results` 只含**最后一条语句**的结果（查询带 `columns`/`rows`，变更带 `affected`）；`writeCount` 为本批写操作语句条数
 - 任一语句失败整批回滚，返回 400 且带 `statementIndex`（失败语句序号，从 0 开始）
 - 乐观锁：执行时自动带当前版本号，库被其它端同时修改过会返回 409，重新执行即可
+
+### list_epub_annotations - 拉取 EPUB 的划线与想法
+
+```bash
+python3 scripts/list_epub_annotations.py --attachment_id 456
+python3 scripts/list_epub_annotations.py --attachment_id 456 --kind thought
+```
+
+| 参数 | 必填 | 说明 |
+|------|------|------|
+| --attachment_id | 是 | EPUB 附件 ID，即笔记 `resourceList` 里的 `id` |
+| --kind | 否 | `mark` 只要划线，`thought` 只要想法；不传则两者都返回 |
+
+按阅读顺序返回，每项含 `kind`（`mark` 划线 / `thought` 想法）、`quote`（被标注的原文）、`chapter`、`createdTs`；划线带 `style` / `color`，想法带 `body`（想法内容）。不知道附件 ID 时：`search_memos --query '$epub$'` 找到书所在的笔记，再用 `query_memo` 取 `resourceList` 里的 `id`。私密笔记的 EPUB 无法查看。
 
 ### create_comment - 发表评论
 
