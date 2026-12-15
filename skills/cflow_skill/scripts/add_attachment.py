@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """为memo增加附件"""
 import argparse
-import json
 import os
 
-from _throttle import post
+from _throttle import post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -20,7 +19,7 @@ def main():
         resp = post(f"{base_url()}/add_attachment", headers=auth_headers(token),
             files={"file": (os.path.basename(args.file), f)},
             data={"memo_id": args.memo_id})
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # cflow_skill
 
-面向 [cflow](https://cflow.cc) 的 Agent Skill：笔记、标签、搜索、附件（上传 / 下载 / 数据库 SQL）、评论、时间胶囊、看板操作与 EPUB 划线 / 想法。
+面向 [cflow](https://cflow.cc) 的 Agent Skill：笔记、标签、搜索、附件（上传 / 下载 / 数据库 SQL）、评论、时间胶囊、看板操作、EPUB 划线 / 想法与背诵卡。
 
 ## 安装
 

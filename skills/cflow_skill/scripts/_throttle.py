@@ -8,6 +8,7 @@ POSIX 用 flock，Windows 用 msvcrt.locking，锁覆盖「读 → 算 → 睡 �
 超限自动 sleep 到窗口释放；服务端仍返回 429 时按 Retry-After 退避重试。
 提示一律打 stderr（不污染 stdout 的 JSON 输出）。
 """
+import json
 import sys
 import time
 from pathlib import Path
@@ -97,19 +98,52 @@ def _wait_and_record(log_path, per_sec, per_min=None):
         _unlock(f)
 
 
+def print_response(response):
+    try:
+        result = response.json()
+    except ValueError:
+        raise SystemExit(f"请求失败，HTTP {response.status_code}，响应不是 JSON") from None
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if not 200 <= response.status_code < 300 or (
+            isinstance(result, dict) and result.get("code") not in (None, 0, 200)):
+        raise SystemExit(1)
+
+
+def _upload_positions(files):
+    entries = files.items() if isinstance(files, dict) else files
+    for _, value in entries:
+        stream = value[1] if isinstance(value, (tuple, list)) else value
+        if hasattr(stream, "read"):
+            try:
+                position = stream.tell()
+                stream.seek(position)
+            except (AttributeError, OSError, ValueError):
+                raise SystemExit("附件流无法复位，请使用本地文件") from None
+            yield stream, position
+
+
 def request(method, url, **kwargs):
     """统一请求入口：先过频控再发请求。仅用于 /v2/agent/* API 调用；
     附件直链等第三方 URL 的直接下载不走本函数（不占服务端限频额度）。
     DB 写入口自动叠加 1/s 独立桶；429 时尊重 Retry-After 退避重试。"""
     is_db_write = url.rstrip("/").endswith(DB_WRITE_SUFFIXES)
+    kwargs.setdefault("timeout", (10, 120))
+    uploads = list(_upload_positions(kwargs.get("files") or {}))
     attempt = 0
     while True:
         _wait_and_record(RATE_LOG, PER_SEC, PER_MIN)
         if is_db_write:
             _wait_and_record(DB_LOG, DB_PER_SEC)
-        resp = requests.request(method, url, **kwargs)
+        try:
+            if attempt:
+                for stream, position in uploads:
+                    stream.seek(position)
+            resp = requests.request(method, url, **kwargs)
+        except (requests.RequestException, OSError, ValueError) as exc:
+            raise SystemExit(f"请求失败，{type(exc).__name__}") from None
         if resp.status_code != 429 or attempt >= RETRY_MAX:
             return resp
+        resp.close()
         attempt += 1
         try:
             delay = float(resp.headers.get("Retry-After", "1"))

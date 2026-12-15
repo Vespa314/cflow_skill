@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """发表memo"""
 import argparse
-import json
 
-from _throttle import post
+from _throttle import post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -19,7 +18,7 @@ def main():
     content = args.content.replace("\\n", "\n")
     resp = post(f"{base_url()}/post_memo", headers=auth_headers(token),
         json={"content": content, "title": args.title, "spaceId": args.spaceId})
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """更新memo"""
 import argparse
-import json
 import sys
 
-from _throttle import post
+from _throttle import post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -12,9 +11,9 @@ from _auth import auth_headers, base_url, load_token
 def main():
     parser = argparse.ArgumentParser(description="更新memo")
     parser.add_argument("--memo_id", required=True, help="memo ID")
-    parser.add_argument("--content", default=None, help="新内容")
-    parser.add_argument("--title", default=None, help="新标题")
-    parser.add_argument("--pin", default=None, help="是否置顶 true/false")
+    parser.add_argument("--content", default=None, help="新内容，传空字符串可清空正文")
+    parser.add_argument("--title", default=None, help="新标题，传空字符串可清空标题")
+    parser.add_argument("--pin", type=str.lower, choices=("true", "false"), help="是否置顶")
     args = parser.parse_args()
 
     token = load_token()
@@ -30,7 +29,7 @@ def main():
         sys.exit(1)
 
     resp = post(f"{base_url()}/update_memo", headers=auth_headers(token), json=data)
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp)
 
 
 if __name__ == "__main__":
