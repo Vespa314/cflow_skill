@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """批量查询笔记"""
 import argparse
-import json
 import sys
 
-from _throttle import get
+from _throttle import get, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -24,9 +23,7 @@ def main():
     token = load_token()
     resp = get(f"{base_url()}/query_memo", headers=auth_headers(token),
         params={"memo_ids": ",".join(memo_ids)})
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
-    if resp.status_code != 200:
-        sys.exit(1)
+    print_response(resp)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """对 cflow 数据库附件执行 SQL"""
 import argparse
-import json
-import sys
 
-from _throttle import post
+from _throttle import post, print_response
 from _auth import auth_headers, base_url, load_token
 
 
@@ -17,13 +15,7 @@ def main():
     token = load_token()
     resp = post(f"{base_url()}/exec_db", headers=auth_headers(token),
         json={"attachment_id": args.attachment_id, "sql": args.sql}, timeout=120)
-    try:
-        result = resp.json()
-    except ValueError:
-        result = {"msg": resp.text}
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    if resp.status_code != 200:
-        sys.exit(1)
+    print_response(resp, lambda body: isinstance(body, dict) and type(body.get("mutated")) is bool)
 
 
 if __name__ == "__main__":

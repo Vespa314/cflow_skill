@@ -98,15 +98,32 @@ def _wait_and_record(log_path, per_sec, per_min=None):
         _unlock(f)
 
 
-def print_response(response):
+def has_id(result, field, expected=None):
+    value = result.get(field) if isinstance(result, dict) else None
+    return type(value) is int and value > 0 and (expected is None or value == expected)
+
+
+def response_json(response, check=None):
     try:
         result = response.json()
     except ValueError:
         raise SystemExit(f"请求失败，HTTP {response.status_code}，响应不是 JSON") from None
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    if not 200 <= response.status_code < 300 or (
-            isinstance(result, dict) and result.get("code") not in (None, 0, 200)):
-        raise SystemExit(1)
+    valid = 200 <= response.status_code < 300 and isinstance(result, (list, dict))
+    if isinstance(result, dict):
+        code = result.get("code", 0)
+        valid = valid and type(code) is int and code in (0, 200) and not result.get("error")
+        if "msg" in result and "code" not in result:
+            valid = False
+    if not valid or (check is not None and not check(result)):
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if not valid:
+            raise SystemExit(1)
+        raise SystemExit("未能确认全部操作成功，请先核对回执，避免重复提交")
+    return result
+
+
+def print_response(response, check=None):
+    print(json.dumps(response_json(response, check), ensure_ascii=False, indent=2))
 
 
 def _upload_positions(files):

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """查看单个时间胶囊"""
 import argparse
-import json
 
-from _throttle import get
+from _throttle import get, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -19,7 +18,7 @@ def main():
         headers=auth_headers(token),
         params={"time_capsule_id": args.time_capsule_id},
     )
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp)
 
 
 if __name__ == "__main__":

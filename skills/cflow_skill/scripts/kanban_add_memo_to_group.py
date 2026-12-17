@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """添加备忘录到看板分组"""
 import argparse
-import json
 
-from _throttle import post
+from _throttle import has_id, post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -25,7 +24,9 @@ def main():
     if args.groupSrc:
         payload["groupSrc"] = args.groupSrc
     resp = post(f"{base_url()}/kanban_add_memo_to_group", headers=auth_headers(token), json=payload)
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp, lambda body: isinstance(body, list) and len(body) == len(memo_ids) and all(
+        has_id(item, "memoId", memo_id) for item, memo_id in zip(body, memo_ids)
+    ))
 
 
 if __name__ == "__main__":

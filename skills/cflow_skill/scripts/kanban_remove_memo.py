@@ -18,7 +18,7 @@ def main():
         headers=auth_headers(token),
         params={"kanban_id": args.kanban_id, "memo_id": args.memo_id},
     )
-    print_response(resp)
+    print_response(resp, lambda body: body == {})
 
 
 if __name__ == "__main__":

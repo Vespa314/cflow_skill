@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """拉取 EPUB 附件里的划线与想法"""
 import argparse
-import json
-import sys
 
-from _throttle import get
+from _throttle import get, print_response
 from _auth import auth_headers, base_url, load_token
 
 
@@ -19,9 +17,7 @@ def main():
         params["kind"] = args.kind
     token = load_token()
     resp = get(f"{base_url()}/list_epub_annotations", headers=auth_headers(token), params=params)
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
-    if resp.status_code != 200:
-        sys.exit(1)
+    print_response(resp)
 
 
 if __name__ == "__main__":

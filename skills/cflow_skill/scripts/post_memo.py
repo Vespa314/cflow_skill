@@ -2,7 +2,7 @@
 """发表memo"""
 import argparse
 
-from _throttle import post, print_response
+from _throttle import has_id, post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -18,7 +18,7 @@ def main():
     content = args.content.replace("\\n", "\n")
     resp = post(f"{base_url()}/post_memo", headers=auth_headers(token),
         json={"content": content, "title": args.title, "spaceId": args.spaceId})
-    print_response(resp)
+    print_response(resp, lambda body: has_id(body, "MemoId"))
 
 
 if __name__ == "__main__":

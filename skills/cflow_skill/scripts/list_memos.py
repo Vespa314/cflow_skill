@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """分页列出笔记"""
 import argparse
-import json
 
-from _throttle import get
+from _throttle import get, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -21,7 +20,7 @@ def main():
         headers=auth_headers(token),
         params={"offset": args.offset, "limit": args.limit, "spaceId": args.spaceId},
     )
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp)
 
 
 if __name__ == "__main__":

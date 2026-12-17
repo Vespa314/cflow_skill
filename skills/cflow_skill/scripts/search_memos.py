@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """搜索笔记"""
 import argparse
-import json
 
-from _throttle import post
+from _throttle import post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -19,7 +18,7 @@ def main():
     token = load_token()
     resp = post(f"{base_url()}/search_memos", headers=auth_headers(token),
         json={"query": args.query, "space_id": args.space_id, "page": args.page, "pagesize": args.pagesize})
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp)
 
 
 if __name__ == "__main__":

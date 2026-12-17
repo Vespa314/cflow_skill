@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """更新看板中的备忘录"""
 import argparse
-import json
 
-from _throttle import post
+from _throttle import has_id, post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -11,7 +10,7 @@ from _auth import auth_headers, base_url, load_token
 def main():
     parser = argparse.ArgumentParser(description="更新看板中的备忘录")
     parser.add_argument("--kanban_id", required=True, help="看板ID")
-    parser.add_argument("--memo_id", required=True, help="备忘录ID")
+    parser.add_argument("--memo_id", type=int, required=True, help="备忘录ID")
     parser.add_argument("--groupId", default=None, help="移动到目标分组ID")
     parser.add_argument("--groupSrc", default=None, help="分组来源，如 manual")
     parser.add_argument("--isPin", default=None, help="是否置顶 true/false")
@@ -39,7 +38,7 @@ def main():
         data["isWatching"] = args.isWatching.lower() == "true"
 
     resp = post(f"{base_url()}/kanban_update_memo", headers=auth_headers(token), json=data)
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp, lambda body: has_id(body, "memoId", args.memo_id))
 
 
 if __name__ == "__main__":

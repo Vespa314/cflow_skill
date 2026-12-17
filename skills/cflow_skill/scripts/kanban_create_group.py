@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """创建看板分组"""
 import argparse
-import json
 
-from _throttle import post
+from _throttle import has_id, post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -16,7 +15,7 @@ def main():
 
     token = load_token()
     resp = post(f"{base_url()}/kanban_create_group", headers=auth_headers(token), json={"kanban_id": args.kanban_id, "groupName": args.groupName})
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp, lambda body: has_id(body, "groupId"))
 
 
 if __name__ == "__main__":

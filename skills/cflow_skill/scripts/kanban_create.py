@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """创建看板"""
 import argparse
-import json
 
-from _throttle import post
+from _throttle import has_id, post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
@@ -15,7 +14,7 @@ def main():
 
     token = load_token()
     resp = post(f"{base_url()}/kanban_create", headers=auth_headers(token), json={"name": args.name})
-    print(json.dumps(resp.json(), ensure_ascii=False, indent=2))
+    print_response(resp, lambda body: isinstance(body, dict) and has_id(body.get("kanban"), "kanbanId"))
 
 
 if __name__ == "__main__":

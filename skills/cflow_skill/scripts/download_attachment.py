@@ -3,13 +3,12 @@
 import argparse
 import json
 import os
-import sys
 import tempfile
 from pathlib import PureWindowsPath
 
 import requests
 from _auth import auth_headers, base_url, load_token
-from _throttle import post
+from _throttle import post, response_json
 
 
 def _download(url, directory, filename, overwrite):
@@ -50,14 +49,7 @@ def main():
     token = load_token()
     resp = post(f"{base_url()}/get_attachment", headers=auth_headers(token),
         json={"attachment_id": args.attachment_id})
-    if resp.status_code != 200:
-        try:
-            result = resp.json()
-        except ValueError:
-            result = {"msg": resp.text}
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        sys.exit(1)
-    info = resp.json()
+    info = response_json(resp, lambda body: isinstance(body, dict) and bool(body.get("url")))
 
     filename = args.filename or info.get("filename") or f"attachment_{args.attachment_id}"
     try:

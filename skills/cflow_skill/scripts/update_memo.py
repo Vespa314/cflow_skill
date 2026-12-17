@@ -3,14 +3,14 @@
 import argparse
 import sys
 
-from _throttle import post, print_response
+from _throttle import has_id, post, print_response
 
 from _auth import auth_headers, base_url, load_token
 
 
 def main():
     parser = argparse.ArgumentParser(description="更新memo")
-    parser.add_argument("--memo_id", required=True, help="memo ID")
+    parser.add_argument("--memo_id", type=int, required=True, help="memo ID")
     parser.add_argument("--content", default=None, help="新内容，传空字符串可清空正文")
     parser.add_argument("--title", default=None, help="新标题，传空字符串可清空标题")
     parser.add_argument("--pin", type=str.lower, choices=("true", "false"), help="是否置顶")
@@ -29,7 +29,7 @@ def main():
         sys.exit(1)
 
     resp = post(f"{base_url()}/update_memo", headers=auth_headers(token), json=data)
-    print_response(resp)
+    print_response(resp, lambda body: has_id(body, "MemoId", args.memo_id))
 
 
 if __name__ == "__main__":
