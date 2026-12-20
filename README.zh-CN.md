@@ -17,6 +17,8 @@ npx skills add Vespa314/cflow_skill
 
 Agent 在 Skill 目录下执行 `python3 scripts/xxx.py`。完整工具表见 `skills/cflow_skill/SKILL.md`。
 
+背诵卡可直接按编号查询、修改和删除，例如「查看背诵卡 #7 和 #12」。按编号查询和删除每批最多 100 张。删除会一并移除对应的学习记录，无法恢复，原笔记保留。
+
 ## 许可
 
 MIT

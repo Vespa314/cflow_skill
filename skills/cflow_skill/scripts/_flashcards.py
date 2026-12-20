@@ -9,6 +9,7 @@ MAX_BATCH_CARDS = 100
 ACCEPTED_RESULTS = {
     "create_flashcards": ("created", "pending", "duplicate", "submitted"),
     "update_flashcards": ("updated", "unchanged", "submitted"),
+    "delete_flashcards": ("deleted", "submitted"),
 }
 
 
@@ -34,6 +35,16 @@ def request_cards(action, **payload):
     return 0
 
 
+def parse_ids(parser, chunks, label, limit):
+    try:
+        ids = [int(part) for chunk in chunks for part in chunk.split(",")]
+    except ValueError:
+        parser.error(f"{label} 必须是正整数")
+    if not 1 <= len(ids) <= limit or min(ids) <= 0:
+        parser.error(f"请传 1 到 {limit} 个正整数{label}")
+    return ids
+
+
 def parse_items(parser, value):
     try:
         items = json.loads(sys.stdin.read() if value == "-" else value)
@@ -41,4 +52,12 @@ def parse_items(parser, value):
         parser.error(f"items 不是有效 JSON，{exc}")
     if not isinstance(items, list) or not 1 <= len(items) <= MAX_BATCH_CARDS:
         parser.error(f"items 须为含 1 到 {MAX_BATCH_CARDS} 项的 JSON 数组")
+    return items
+
+
+def parse_card_targets(parser, value, keys):
+    items = parse_items(parser, value)
+    for i, item in enumerate(items):
+        if not isinstance(item, dict) or any(type(item.get(k)) is not int or item[k] <= 0 for k in keys):
+            parser.error(f"items[{i}] 的 {'、'.join(sorted(keys))} 必须是正整数")
     return items

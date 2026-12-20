@@ -38,7 +38,7 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 - 看板：列表、创建、详情、分组、加减笔记等
 - 数据库附件：`exec_db`（对 SQLite 数据库附件执行 SQL：查询 / 建表 / 增删改）
 - EPUB：`list_epub_annotations`（读取电子书里自己做的划线与想法）
-- 背诵卡：`list_flashcards`、`list_flashcard_decks`、`list_flashcards_by_deck`、`list_flashcard_tags`、`create_flashcards`、`update_flashcards`（按笔记/牌组查卡、查标签、批量制卡与改卡）
+- 背诵卡支持按卡号查询（`query_flashcards`）、按笔记或牌组查询（`list_flashcards`、`list_flashcards_by_deck`）、查看牌组和标签（`list_flashcard_decks`、`list_flashcard_tags`），以及批量制卡、修改和删除（`create_flashcards`、`update_flashcards`、`delete_flashcards`）。
 
 ## How It Works
 
@@ -50,6 +50,7 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 
 ## Example Requests
 
+- 「查看背诵卡 #7 和 #12，给 #7 的补充解释加一个例句」
 - 「列出我有哪些空间」
 - 「用标签 #工作 搜索笔记」
 - 「写一条笔记到 work 空间，标题为周报」
@@ -61,6 +62,7 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 ## Safety / Limitations
 
 - 需要有效的 `CFLOW_TOKEN`；不要把 token 写进仓库或对话记录
+- 删除背诵卡会永久删除对应的学习记录，原笔记保留。请先按卡号核对目标。
 - 私密笔记可能无法查看或更新
 - 参数名必须与 Skill 文档表格完全一致（如 `spaceId` ≠ `space_id`）
 

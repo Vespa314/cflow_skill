@@ -2,19 +2,17 @@
 """按查询返回的版本批量修改非私密笔记正文卡，省略的字段保留。"""
 import argparse
 
-from _flashcards import MAX_BATCH_CARDS, parse_items, request_cards
+from _flashcards import MAX_BATCH_CARDS, parse_card_targets, request_cards
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--items", required=True, help=f"1 到 {MAX_BATCH_CARDS} 项的 JSON 数组或 - 从标准输入读取。每项含 memo_id、id、version 和要修改的 front、back、text、extra、tags。")
     args = parser.parse_args()
-    items = parse_items(parser, args.items)
     keys = {"memo_id", "id", "version"}
+    items = parse_card_targets(parser, args.items, keys)
     limits = {"front": 4000, "back": 4000, "text": 6000, "extra": 4000}
     for i, item in enumerate(items):
-        if not isinstance(item, dict) or any(type(item.get(k)) is not int or item[k] <= 0 for k in keys):
-            parser.error(f"items[{i}] 的 memo_id、id、version 必须是正整数")
         fields = item.keys() - keys
         if not fields or fields - limits.keys() - {"tags"} or ("text" in fields and fields & {"front", "back"}):
             parser.error(f"items[{i}] 只传要改的字段，挖空用 text，问答用 front 或 back，均可改 extra、tags")
