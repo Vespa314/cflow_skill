@@ -39,6 +39,7 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 - 数据库附件：`exec_db`（对 SQLite 数据库附件执行 SQL：查询 / 建表 / 增删改）
 - EPUB：`list_epub_annotations`（读取电子书里自己做的划线与想法）
 - 背诵卡支持按卡号查询（`query_flashcards`）、按笔记或牌组查询（`list_flashcards`、`list_flashcards_by_deck`）、查看牌组和标签（`list_flashcard_decks`、`list_flashcard_tags`），以及批量制卡、修改和删除（`create_flashcards`、`update_flashcards`、`delete_flashcards`）。
+- 用 `query_flashcard_study_records` 按日期、牌组、笔记或卡号查询学习记录，也可以按评分、评分前的阶段和评分次数筛选卡片。需要题目和答案时，再用 `query_flashcards` 批量查卡。
 
 ## How It Works
 
@@ -50,6 +51,8 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 
 ## Example Requests
 
+- 「最近 30 天，哪些背诵卡选了超过 2 次『忘了』？列出题目和最近 3 次评分」
+- 「列出背诵卡 #81 本周的全部评分」
 - 「查看背诵卡 #7 和 #12，给 #7 的补充解释加一个例句」
 - 「列出我有哪些空间」
 - 「用标签 #工作 搜索笔记」
@@ -63,6 +66,7 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 
 - 需要有效的 `CFLOW_TOKEN`；不要把 token 写进仓库或对话记录
 - 删除背诵卡会永久删除对应的学习记录，原笔记保留。请先按卡号核对目标。
+- 查询学习记录需开启 AI 和背诵卡，并授予 Agent 读取权限。查询范围限于授权的非私密笔记正文卡，包含暂停卡，排除附件卡。
 - 私密笔记可能无法查看或更新
 - 参数名必须与 Skill 文档表格完全一致（如 `spaceId` ≠ `space_id`）
 
