@@ -1,6 +1,6 @@
 ---
 name: cflow_skill
-description: 当用户在 cflow/笔记系统中执行笔记操作时（创建、修改、查询、上传附件、查标签、搜索、评论、时间胶囊、看板操作、拉取用户画像与记忆、读取 EPUB 划线与想法、按编号查询、批量制作、修改和删除背诵卡或 Anki 记忆卡、查看牌组及卡片数量、按牌组分页查询背诵卡、查看卡片标签、查询背诵卡学习记录或反复忘记的卡片），可以使用该技能。
+description: 当用户在 cflow/笔记系统中执行笔记操作时（创建、修改、查询、上传附件、查标签、搜索、评论、时间胶囊、看板操作、拉取用户画像与记忆、读取 EPUB 划线与想法、按编号查询、批量制作、修改和删除背诵卡或 Anki 记忆卡、查看牌组及卡片数量、按牌组分页查询背诵卡、筛选暂停卡、问题卡或难记卡、查看卡片标签、查询背诵卡学习记录或反复忘记的卡片），可以使用该技能。
 ---
 
 ## 配置 Token（首次使用必读）
@@ -40,12 +40,14 @@ python3 scripts/setup_token.py --clear
 | 只知道大概意思，不确定用词 | `query_topic_memos`（语义匹配） |
 | 按时间顺序浏览某空间笔记 | `list_memos` |
 | 已知笔记 ID（一个或多个），看全文 | `query_memo` |
+| 查哪些笔记已制卡或尚未制卡 | `search_memos` 用 `$flashcard$` 或 `!$flashcard$`，详见 [搜索语法](./references/搜索语法.md) |
 | 已知背诵卡 ID，查看一张或多张卡 | `query_flashcards`，无需笔记或牌组编号 |
+| 查已暂停的卡、手动标记的问题卡或难记卡 | `list_flashcards` 的 `--filters`，可同时限定笔记和牌组 |
 | 查学过的卡、历次评分或反复忘记的卡片 | `query_flashcard_study_records`，需要题目和答案时再用 `query_flashcards` 批量查卡 |
 | 查询各牌组的卡片数和组内卡片 | `list_flashcard_decks`、`list_flashcards_by_deck` |
 | 查背诵卡、避免重复制卡 | `list_flashcards`，按需查 `list_flashcard_decks` 和 `list_flashcard_tags` |
 | 从笔记正文批量制作问答、双向问答或挖空卡 | `create_flashcards`，参数和示例见下方「背诵卡」 |
-| 按用户要求批量修改背诵卡内容、解释或标签 | 先查卡，已知卡号时用 `query_flashcards`，再 `update_flashcards` |
+| 按用户要求批量修改背诵卡内容、解释、标签或同组关系 | 先查卡，已知卡号时用 `query_flashcards`，再 `update_flashcards` |
 | 用户明确要求删除指定背诵卡 | 先查卡并核对目标，再 `delete_flashcards` |
 | 写笔记前需要已有标签 | 先 `fetch_tags`，再把合适标签写进 content |
 | 创建笔记 | `post_memo`；需要附件再 `add_attachment` |
@@ -276,6 +278,7 @@ python3 scripts/query_topic_memos.py --query "Docker部署安装方法" --limit 
 
 ```bash
 python3 scripts/search_memos.py --query "#微信读书" --page 0 --pagesize 20
+python3 scripts/search_memos.py --query '#学习 !$flashcard$'
 ```
 
 | 参数 | 必填 | 说明 |
@@ -447,6 +450,8 @@ python3 scripts/fetch_memory.py
 | 制卡时的原文摘录 | `quote`，仅在制卡时提供了摘录才返回，独立于补充解释，不可修改 |
 | 挖空、给这个空加提示 | `text` 是带有挖空标记的全文，`target` 是当前卡考的编号。提示在显示答案前可见，`front` 和 `back` 由系统生成 |
 | 卡片标签、牌组 | `tags` 是卡片标签，独立于笔记标签。 `deck_id` 是牌组编号 |
+| 已暂停、问题卡 | `paused` 为 true 表示已暂停，`flagged` 为 true 表示手动标记了问题。两者可以同时为 true |
+| 同组卡片 | `sibling_card_id` 是同组中另一张可访问的卡的编号，可能省略。开启分天复习后，同组卡每个学习日只练一张 |
 
 回复用户时沿用界面名称。追问刚做的卡时，按上文的笔记和卡号查出对应的卡及最新版本。能查清就按用户指定的范围修改，查后还有歧义再询问。
 
@@ -476,15 +481,22 @@ python3 scripts/query_flashcard_study_records.py --card_ids 7 12 --start_date 20
 - 每页默认 20 张，`--limit` 可设 1 到 50。明细很多时每页卡片数会减少，同一张卡的记录不会拆到多页。若 `next_cursor` 非空，保留原条件并通过 `--cursor` 原样传回续查。若返回 `error=stale`，从第一页重查。
 - `start_date` 和 `end_date` 是实际学习日范围，`rollover_hour` 是北京时间换日小时。`total` 是符合条件的卡片总数。`cards` 每项含 `card_id`、符合条件的评分次数 `matched_attempts` 和学习日数 `matched_days`、区间内全部四档评分次数 `rating_counts`。`history` 按从早到晚列出 `reviewed_at` 评分时刻、`previous_phase` 评分前阶段和 `rating` 自评。`history_truncated` 为 true 表示还有更早记录。`unavailable` 表示不可用，不能当成没学过。
 
-### list_flashcards · 按笔记查询
+### list_flashcards · 按笔记、牌组和状态查询
 
 ```bash
 python3 scripts/list_flashcards.py --memo_ids 42 57
+python3 scripts/list_flashcards.py --filters flagged
+python3 scripts/list_flashcards.py --filters paused flagged
+python3 scripts/list_flashcards.py --deck_id 0 --memo_ids 42 57 --filters leech flagged
 ```
 
-- `--memo_ids` 必填，1 到 50 个正整数笔记 ID，用空格或英文逗号分隔。
-- `--after` 可选，非负整数，首次默认为 0。每页最多 100 张。若 `has_more` 为 true，保持原笔记 ID 列表并传回响应的 `after` 续查。
-- 按 `groups[].memo_id` 合并各页。`cards` 和 `pending` 分别为已有卡和待确认建议，两者都要查重。`error=unavailable` 表示笔记不可用。
+所有条件可选，省略时查询授权范围内全部非私密笔记的正文卡。笔记范围、牌组和各项状态取交集。例如 `--filters paused flagged` 只查**既已暂停又被标记为问题卡**的卡片。用户明确要求满足任意一项时，分别查完各页，再按卡片 ID 去重。
+
+- `--memo_ids` 限定来源笔记，传 1 到 50 个正整数 ID，用空格或英文逗号分隔。
+- `--deck_id` 限定牌组，传 0 只查默认牌组。仅授权指定笔记的 Token 不能传此参数。
+- `--filters` 可选 `paused` 已暂停、`flagged` 手动标记的问题卡、`leech` 复习阶段累计遗忘次数达到当前设置的难记卡。多选用空格分隔，每项只传一次。指定状态时不返回待确认建议。
+- `--after` 首次省略或传 0。每页合计最多 100 张。若 `has_more` 为 true，保持所有筛选条件不变，传回响应中的 `after` 续查。按 `groups[].memo_id` 合并各页，`error=unavailable` 表示笔记不可用。
+- 制卡查重时只传 `--memo_ids` 和分页参数，查看全部 `cards` 已有卡和 `pending` 待确认建议。筛选结果为空时，其他牌组或状态下仍可能有卡。
 
 ### list_flashcard_decks · 查询牌组
 
@@ -535,6 +547,7 @@ JSON
 | `text` | 仅挖空必填，含标记最多 6000 字。把答案改为 `{{c1::答案}}` 或 `{{c1::答案::提示}}`。同编号一起考，多个考点依次用 c1、c2。保留上下文，把重复答案一起隐藏。若提供 `quote`，还原后的全文须连续出现在其中 |
 | `extra` | 可选，翻面后的补充解释，最多 4000 字 |
 | `deck_id` | 可选，牌组整数编号，默认 0 |
+| `sibling_card_id` | 可选。按用户要求先查同一笔记下的已有卡，传它的卡号。本项生成的所有卡会加入它所在的组 |
 | `tags` | 可选，最多 30 个标签的字符串数组，每个 1 到 64 字 |
 
 按 `results[].index` 从 0 开始核对输入项。`created` 已加入，`pending` 待确认，按 `ids` 统计实际张数。`duplicate` 已有，不重复提交。`submitted` 仅确认收件，不能推断是否创建。遇到 `evidence` 重新核对原文，`invalid` 检查字段和题目，`unavailable` 跳过。只补失败项。
@@ -561,6 +574,7 @@ JSON
 | `front`、`back` | 问答和双向卡当前方向的问题和答案，各 1 到 4000 字。可以只改其中一项。双向若要同步改两张，分别提交两个编号 |
 | `text` | 挖空卡传完整的标记文本，最多 6000 字。保留查询返回的 `target` 所对应的挖空编号，仅更新指定卡，不能传 front、back |
 | `extra` | 显示答案后的补充解释，最多 4000 字，空字符串清除 |
+| `sibling_card_id` | 可单独修改。先查两张卡，确认 `memo_id` 相同，传另一张卡的编号即可加入它所在的组。只需改要加入的卡。传 0 让该卡退出原组，省略保留原组 |
 | `tags` | 完整的卡片标签数组，最多 30 个，每个 1 到 64 字。追加时先合并原标签，空数组清除 |
 
 按 `results[].index` 从 0 核对每项。仅 `updated` 算修改成功。`unchanged` 内容未变，`duplicate` 与其他卡重复，`stale` 应重新查询并核对用户意图，不能直接覆盖新内容。`invalid` 检查参数，`unavailable` 跳过，`submitted` 仅表示收件。不要重复提交成功项。

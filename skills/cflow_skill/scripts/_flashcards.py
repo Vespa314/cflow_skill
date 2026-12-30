@@ -45,6 +45,26 @@ def parse_ids(parser, chunks, label, limit):
     return ids
 
 
+def add_card_scope(parser):
+    parser.add_argument("--memo_ids", nargs="+", help="1 到 50 个笔记 ID，用空格或英文逗号分隔")
+    parser.add_argument("--deck_id", type=int, help="牌组 ID，0 为默认牌组，省略时查全部可见牌组")
+
+
+def card_query_params(parser, args):
+    params = {k: v for k, v in vars(args).items() if v is not None}
+    if "memo_ids" in params:
+        params["memo_ids"] = parse_ids(parser, params["memo_ids"], "笔记 ID", 50)
+    for key in ("deck_id", "after"):
+        if key in params and params[key] < 0:
+            parser.error(f"--{key} 不能为负数")
+    return params
+
+
+def parse_card_page(parser):
+    parser.add_argument("--after", type=int, default=0, help="续查时保持筛选条件不变，传回上一页的 after")
+    return card_query_params(parser, parser.parse_args())
+
+
 def parse_items(parser, value):
     try:
         items = json.loads(sys.stdin.read() if value == "-" else value)
@@ -61,3 +81,11 @@ def parse_card_targets(parser, value, keys):
         if not isinstance(item, dict) or any(type(item.get(k)) is not int or item[k] <= 0 for k in keys):
             parser.error(f"items[{i}] 的 {'、'.join(sorted(keys))} 必须是正整数")
     return items
+
+
+def validate_sibling(parser, item, index):
+    if "sibling_card_id" not in item:
+        return
+    sibling = item["sibling_card_id"]
+    if type(sibling) is not int or sibling < 0 or sibling == item.get("id"):
+        parser.error(f"items[{index}].sibling_card_id 须为同一笔记下另一张卡的正整数编号，解除同组传 0")

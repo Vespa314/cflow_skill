@@ -24,8 +24,8 @@ RATE_DIR = Path(__file__).resolve().parent / ".auth"
 RATE_LOG = RATE_DIR / "rate_log"
 DB_LOG = RATE_DIR / "rate_log_db"
 
-PER_SEC = 5      # 通用桶：每秒最多 5 次
-PER_MIN = 30     # 通用桶：每分钟最多 30 次
+PER_SEC = 5
+PER_MIN = 30
 DB_PER_SEC = 1   # DB 写桶：与服务端 DB 写入口 1 次/s 的限频一致
 WIN_SEC = 1.0
 WIN_MIN = 60.0
@@ -71,7 +71,7 @@ def _wait_and_record(log_path, per_sec, per_min=None):
                 continue
             try:
                 stamps.append(float(line))
-            except ValueError:  # 半截行等损坏数据：跳过而不是崩掉
+            except ValueError:
                 continue
         stamps = [t for t in stamps if now - t < KEEP_SEC]
 

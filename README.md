@@ -32,13 +32,13 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 
 - 空间与标签：`list_space`、`fetch_tags`
 - 笔记 CRUD / 附件：`post_memo`、`update_memo`、`query_memo`、`list_memos`、`add_attachment`、`download_attachment`
-- 搜索：`search_memos`（语法搜索）、`query_topic_memos`（语义搜索）
+- 搜索：`search_memos`（语法搜索，支持 `$flashcard$`、`$geometry$` 等过滤）、`query_topic_memos`（语义搜索）
 - 评论：`create_comment`（发表 / 回复）、`list_comments`（拉取笔记评论）
 - 时间胶囊：`list_time_capsule`（列表）、`query_time_capsule`（查看已送达的单个胶囊）
 - 看板：列表、创建、详情、分组、加减笔记等
 - 数据库附件：`exec_db`（对 SQLite 数据库附件执行 SQL：查询 / 建表 / 增删改）
 - EPUB：`list_epub_annotations`（读取电子书里自己做的划线与想法）
-- 背诵卡支持按卡号查询（`query_flashcards`）、按笔记或牌组查询（`list_flashcards`、`list_flashcards_by_deck`）、查看牌组和标签（`list_flashcard_decks`、`list_flashcard_tags`），以及批量制卡、修改和删除（`create_flashcards`、`update_flashcards`、`delete_flashcards`）。
+- 背诵卡支持按卡号查询（`query_flashcards`）、按笔记、牌组和状态（暂停卡 / 问题卡 / 难记卡）交集筛选（`list_flashcards`、`list_flashcards_by_deck`）、查看牌组和标签（`list_flashcard_decks`、`list_flashcard_tags`），以及批量制卡、修改（含同组卡片设置）和删除（`create_flashcards`、`update_flashcards`、`delete_flashcards`）。
 - 用 `query_flashcard_study_records` 按日期、牌组、笔记或卡号查询学习记录，也可以按评分、评分前的阶段和评分次数筛选卡片。需要题目和答案时，再用 `query_flashcards` 批量查卡。
 
 ## How It Works
@@ -51,6 +51,8 @@ export CFLOW_BASE_URL=https://api.cflow.cc/v2/agent   # 默认即此
 
 ## Example Requests
 
+- 「查一下既已暂停又被标记为问题卡的背诵卡」
+- 「搜索带 #学习 标签但还没有背诵卡的笔记」
 - 「最近 30 天，哪些背诵卡选了超过 2 次『忘了』？列出题目和最近 3 次评分」
 - 「列出背诵卡 #81 本周的全部评分」
 - 「查看背诵卡 #7 和 #12，给 #7 的补充解释加一个例句」
